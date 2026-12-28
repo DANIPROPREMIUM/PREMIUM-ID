@@ -3,15 +3,15 @@
 <!-- ======================================= -->
 
 <!-- Título Principal -->
-<h1 align="center">PREMIUM ID  VERSIÓN 15.1</h1>
+<h1 align="center">PREMIUM ID  VERSIÓN 16</h1>
 
 
-**⚡️NEW! VERSIÓN 15.1: En Disney la sesión dura más.**
+**⚡️NEW! VERSIÓN 16: HBO estable.**
 
 
 <!-- Imagen Principal (Screenshot o Logo) -->
 <p align="center">
-  <img width="580" height="400" alt="Image" src="https://github.com/user-attachments/assets/0444a00f-92bd-4c27-9d1f-24cac8d5e494" />
+  <img width="580" height="400" alt="Image" src="https://github.com/user-attachments/assets/c4d9c750-7e06-4b2c-b93d-a716260ef3f5" />
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/PARA%20NAVEGADORES%20CHROMIUM-CHROMIUM?style=for-the-badge&logo=google-chrome&logoColor=white&color=4285F4" alt="PARA NAVEGADORES CHROMIUM">
   <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="License">
-  <img src="https://img.shields.io/badge/version-15.1-blue.svg?style=for-the-badge" alt="Version">
+  <img src="https://img.shields.io/badge/version-16-blue.svg?style=for-the-badge" alt="Version">
 <p align="center">
   <img src="https://img.shields.io/badge/PARA%20VINCULAR%20APP%20OFICIAL%20NETFLIX-E50914?style=for-the-badge&logo=netflix&logoColor=white" alt="VINCULAR APP NETFLIX">
 </p>
