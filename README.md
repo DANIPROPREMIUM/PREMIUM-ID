@@ -37,9 +37,6 @@
 ---
 
 ## ♕ ACCESO GRATUITO A CUENTAS PREMIUM
-
-**NOTA:** En Android no se abre en automático la sesión, hay que pulsar sobre el logo de la plataforma.
-
 ---
  ## 👇 **Únete a nuestro grupo de Telegram y consigue tú código ID de acceso.**
 
