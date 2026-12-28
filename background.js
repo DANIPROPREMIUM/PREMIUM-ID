@@ -1,5 +1,5 @@
 // ============================================================
-// PREMIUM ID - BACKGROUND v17.0 (Disney refresh vía pestaña - sin 403)
+// PREMIUM ID - BACKGROUND v17.1 (HBO clean-before-set + Disney refresh vía pestaña)
 // ============================================================
 
 const PLATFORMS = {
@@ -11,7 +11,7 @@ const PLATFORMS = {
     atresplayer: { name: 'AtresPlayer', domain: '.atresplayer.com', url: 'https://www.atresplayer.com' },
     hbomax: {
         name: 'HBO Max',
-        domains: ['.hbomax.com', '.max.com', 'play.hbomax.com'],
+        domains: ['.hbomax.com', '.max.com', 'play.hbomax.com', 'hbo.com'],
         url: 'https://play.hbomax.com'
     },
     appletv: {
@@ -150,8 +150,6 @@ function getCodeVersion(code) {
 const DISNEY_TOKEN_URL = 'https://global.edge.bamgrid.com/token';
 const DISNEY_API_KEY = 'ZGlzbmV5JmJyb3dzZXImMS4wLjA.Cu56AgSfBTDag5NiRA81oLHkDZfu5L3CKadnefEAY84';
 
-// Ya NO se usa para Disney (el fetch va en la pestaña), pero se deja
-// por compatibilidad.
 async function refreshDisneyToken(refreshToken) {
     if (!refreshToken) return null;
     try {
@@ -224,7 +222,6 @@ function extractDisneyRefreshToken(ls) {
     return null;
 }
 
-// 🆕 Hace el refresh DESDE LA PESTAÑA (no desde el service worker)
 async function refreshDisneyFromTab(tabId, refreshToken) {
     try {
         const results = await chrome.scripting.executeScript({
@@ -396,6 +393,44 @@ async function injectStorage(platform, ls, ss, openTab = true) {
     return { applied, tabId };
 }
 
+// 🆕 LIMPIEZA TOTAL DE COOKIES HBO ANTES DE ESCRIBIR
+async function nukeAllHboCookies() {
+    let deleted = 0;
+    const all = await chrome.cookies.getAll({});
+    const target = all.filter(c => {
+        const d = (c.domain || '').toLowerCase();
+        return d.includes('hbomax.com') ||
+               d.includes('max.com') ||
+               d.includes('hbo.com');
+    });
+
+    const removals = [];
+    for (const c of target) {
+        const host = (c.domain || '').replace(/^\./, '');
+        if (!host) continue;
+        const url = `https://${host}${c.path || '/'}`;
+        removals.push(
+            chrome.cookies.remove({ url, name: c.name })
+                .then(() => { deleted++; })
+                .catch(() => {})
+        );
+    }
+    await Promise.all(removals);
+
+    const again = await chrome.cookies.getAll({});
+    const still = again.filter(c => {
+        const d = (c.domain || '').toLowerCase();
+        return d.includes('hbomax.com') || d.includes('max.com') || d.includes('hbo.com');
+    });
+    for (const c of still) {
+        const host = (c.domain || '').replace(/^\./, '');
+        const url = `https://${host}${c.path || '/'}`;
+        try { await chrome.cookies.remove({ url, name: c.name }); deleted++; } catch(e) {}
+    }
+
+    return deleted;
+}
+
 async function restoreSession(platformKey, encryptedData, openTab = true) {
     try {
         const platform = PLATFORMS[platformKey];
@@ -404,8 +439,15 @@ async function restoreSession(platformKey, encryptedData, openTab = true) {
         const decoded = atobUtf8(encryptedData);
         const sessionData = JSON.parse(decoded);
 
-        // HBO MAX V5
+        // =====================================================
+        // HBO MAX V5 — LIMPIEZA DEFENSIVA + ESCRITURA
+        // =====================================================
         if (platformKey === 'hbomax' && sessionData.version === 'V5' && Array.isArray(sessionData.cookiesFull)) {
+            const nuked = await nukeAllHboCookies();
+            console.log(`🧹 [HBO Max] ${nuked} cookies antiguas eliminadas antes de restaurar`);
+
+            await new Promise(r => setTimeout(r, 250));
+
             let cookiesSet = 0;
             let cookieNames = [];
 
@@ -478,7 +520,6 @@ async function restoreSession(platformKey, encryptedData, openTab = true) {
 
             const injected = await injectStorage(platform, storedLs, storedSs, openTab);
 
-            // 🆕 DISNEY: renovar token automáticamente DESDE LA PESTAÑA
             if (platformKey === 'disney' && injected.tabId) {
                 const refreshToken = extractDisneyRefreshToken(storedLs);
 
@@ -826,7 +867,6 @@ setInterval(async () => {
         for (const tab of tabs) {
             if (!tab.id) continue;
             try {
-                // Leer refresh_token del storage de la pestaña
                 const res = await chrome.scripting.executeScript({
                     target: { tabId: tab.id },
                     func: () => {
@@ -857,7 +897,6 @@ setInterval(async () => {
                 const refreshToken = res?.[0]?.result;
                 if (!refreshToken) continue;
 
-                // Refresh DESDE LA PESTAÑA
                 const result = await refreshDisneyFromTab(tab.id, refreshToken);
                 if (result?.access_token) {
                     await chrome.scripting.executeScript({
@@ -879,4 +918,4 @@ setInterval(async () => {
 // ============================================================
 setInterval(checkClipboardAndNotify, 2000);
 
-console.log('🔥 PREMIUM ID - BACKGROUND v17.0 (Disney refresh vía pestaña - sin 403)');
+console.log('🔥 PREMIUM ID - BACKGROUND v17.1 (HBO clean-before-set + Disney refresh vía pestaña)');

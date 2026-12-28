@@ -1,4 +1,4 @@
-// PREMIUM ID - Popup PÚBLICO v13.1 (HBO auto-clean + Prime auto)
+// PREMIUM ID - Popup PÚBLICO v13.2 (HBO clean robusto + Prime auto)
 
 document.addEventListener('DOMContentLoaded', function() {
     const statusDiv = document.getElementById('status-message');
@@ -22,9 +22,6 @@ document.addEventListener('DOMContentLoaded', function() {
     let nfTokens = null;
     let nfGenerating = false;
 
-    // ============================================================
-    // ✅ ALTERNAR CLASE .panel-open EN EL CONTENEDOR
-    // ============================================================
     function updateContainerState() {
         const nfOpen = !netflixPanel.classList.contains('hidden');
         const hbOpen = hbomaxCleaner.classList.contains('show');
@@ -41,9 +38,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
     updateContainerState();
 
-    // ============================================================
-    // DETECCIÓN DE DISPOSITIVO
-    // ============================================================
     function isAndroidDevice() {
         try {
             const uaData = navigator.userAgentData;
@@ -65,12 +59,8 @@ document.addEventListener('DOMContentLoaded', function() {
         disney: { name: 'Disney+', url: 'https://www.disneyplus.com/' }
     };
 
-    // Plataformas cuya sesión se inyecta en storage (no por cookies)
     const storageBased = ['hidive', 'disney'];
 
-    // ============================================================
-    // UTILIDADES
-    // ============================================================
     function showMessage(text, type = 'info', duration = 3000) {
         if (messageTimeout) clearTimeout(messageTimeout);
         const color = type === 'success' ? '#4CAF50' : type === 'error' ? '#FF5252' : '#D4AF37';
@@ -89,9 +79,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // ============================================================
-    // HABILITAR / DESHABILITAR BOTÓN INGRESAR NETFLIX
-    // ============================================================
     function disableNfIngresar() {
         if (!nfIngresarBtn) return;
         nfIngresarBtn.disabled = true;
@@ -108,9 +95,6 @@ document.addEventListener('DOMContentLoaded', function() {
         nfIngresarBtn.title = '';
     }
 
-    // ============================================================
-    // LIMPIAR COOKIES HBO MAX (AUTO o MANUAL)
-    // ============================================================
     async function clearHboMaxCookies(auto = false) {
         if (!cleanBtn) return;
 
@@ -120,55 +104,42 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         try {
-            const domains = ['hbomax.com', 'max.com', 'play.hbomax.com'];
             let deleted = 0;
 
-            for (let domain of domains) {
-                try {
-                    const cookies = await chrome.cookies.getAll({ domain: '.' + domain });
-                    for (let cookie of cookies) {
-                        await chrome.cookies.remove({
-                            url: `https://${domain}`,
-                            name: cookie.name
-                        });
-                        deleted++;
-                    }
-                } catch(e) {}
+            const isHboDomain = (d) => {
+                const x = (d || '').toLowerCase();
+                return x.includes('hbomax.com') ||
+                       x.includes('max.com') ||
+                       x.includes('hbo.com');
+            };
 
+            const all = await chrome.cookies.getAll({});
+            const targets = all.filter(c => isHboDomain(c.domain));
+
+            const removals = [];
+            for (const c of targets) {
+                const host = (c.domain || '').replace(/^\./, '');
+                if (!host) continue;
+                const url = `https://${host}${c.path || '/'}`;
+                removals.push(
+                    chrome.cookies.remove({ url, name: c.name })
+                        .then(() => { deleted++; })
+                        .catch(() => {})
+                );
+            }
+            await Promise.all(removals);
+
+            const again = await chrome.cookies.getAll({});
+            const still = again.filter(c => isHboDomain(c.domain));
+            for (const c of still) {
+                const host = (c.domain || '').replace(/^\./, '');
+                if (!host) continue;
+                const url = `https://${host}${c.path || '/'}`;
                 try {
-                    const cookies = await chrome.cookies.getAll({ domain: domain });
-                    for (let cookie of cookies) {
-                        await chrome.cookies.remove({
-                            url: `https://${domain}`,
-                            name: cookie.name
-                        });
-                        deleted++;
-                    }
+                    await chrome.cookies.remove({ url, name: c.name });
+                    deleted++;
                 } catch(e) {}
             }
-
-            try {
-                const allCookies = await chrome.cookies.getAll({});
-                for (let cookie of allCookies) {
-                    if (!cookie.domain || cookie.domain === '') {
-                        const isHBO =
-                            cookie.name?.toLowerCase().includes('session') ||
-                            cookie.name?.toLowerCase().includes('token') ||
-                            cookie.name?.toLowerCase().includes('auth') ||
-                            cookie.name?.toLowerCase().includes('access') ||
-                            cookie.name?.toLowerCase().includes('user') ||
-                            cookie.name?.toLowerCase().includes('hbomax');
-
-                        if (isHBO) {
-                            await chrome.cookies.remove({
-                                url: 'https://www.hbomax.com',
-                                name: cookie.name
-                            });
-                            deleted++;
-                        }
-                    }
-                }
-            } catch(e) {}
 
             if (!auto) {
                 cleanBtn.classList.remove('cleaning');
@@ -182,13 +153,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 const restoreData = pendingRestore;
                 pendingRestore = null;
 
-                setTimeout(async () => {
-                    await restoreSession(
-                        restoreData.platform,
-                        restoreData.encryptedData,
-                        restoreData.platformName
-                    );
-                }, 900);
+                await new Promise(r => setTimeout(r, 300));
+
+                await restoreSession(
+                    restoreData.platform,
+                    restoreData.encryptedData,
+                    restoreData.platformName
+                );
             }
 
             if (!auto) {
@@ -207,9 +178,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // ============================================================
-    // RESTAURAR SESIÓN
-    // ============================================================
     async function restoreSession(platform, encryptedData, platformName) {
         if (isRestoring) return;
         isRestoring = true;
@@ -245,9 +213,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // ============================================================
-    // PANEL NETFLIX
-    // ============================================================
     async function copyText(txt, btn) {
         if (!txt) return;
         try {
@@ -362,9 +327,6 @@ document.addEventListener('DOMContentLoaded', function() {
         pendingNetflix = null;
     }
 
-    // ============================================================
-    // DETECCIÓN AUTOMÁTICA DEL PORTAPAPELES
-    // ============================================================
     async function checkAndProcessClipboard() {
         if (isRestoring) return;
 
@@ -389,7 +351,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 }
 
-                // ✅ HBO MAX: limpieza + restauración automática
                 if (platform === 'hbomax') {
                     pendingRestore = {
                         platform: platform,
@@ -415,9 +376,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // ============================================================
-    // CLIC MANUAL EN LOGO
-    // ============================================================
     platformCards.forEach(card => {
         card.addEventListener('click', async function() {
             const platform = this.dataset.platform;
@@ -446,7 +404,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            // ✅ HBO MAX: limpieza + restauración automática al pulsar el logo
             if (platform === 'hbomax') {
                 pendingRestore = {
                     platform: platform,
@@ -464,12 +421,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // ============================================================
-    // EVENTOS
-    // ============================================================
     if (cleanBtn) {
-        // El botón queda como respaldo manual por si se quisiera usar,
-        // pero ya no se muestra automáticamente.
         cleanBtn.addEventListener('click', () => clearHboMaxCookies(false));
     }
 
@@ -504,16 +456,13 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // ============================================================
-    // INICIALIZACIÓN
-    // ============================================================
     setInterval(checkAndProcessClipboard, 1000);
     setTimeout(checkAndProcessClipboard, 300);
 
     if (isAndroidDevice()) {
         showMessage('📱 Modo Android: pulsa el logo de la plataforma', 'info', 4000);
-        console.log('🔥 PREMIUM ID v13.1 - MODO ANDROID');
+        console.log('🔥 PREMIUM ID v13.2 - MODO ANDROID');
     } else {
-        console.log('🔥 PREMIUM ID v13.1 - MODO PC (HBO auto-clean + Prime auto)');
+        console.log('🔥 PREMIUM ID v13.2 - MODO PC (HBO clean robusto + Prime auto)');
     }
 });
